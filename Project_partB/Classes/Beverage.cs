@@ -2,8 +2,13 @@
 
 namespace Project_partB.Classes
 {
-    public class Beverage
+    public class Beverage : BaseClass, IRecipePreparable, ICloneable, IComparable<Beverage>
     {
+        public override string Identifier
+        {
+            get => Name;
+            set => Name = value;
+        }
         public string Name
         {
             get { throw new System.NotImplementedException(); }
@@ -26,6 +31,20 @@ namespace Project_partB.Classes
             throw new NotImplementedException();
         }
         public int GetPreparationTimeSec()
+        {
+            throw new NotImplementedException();
+        }
+        public object Clone()
+        {
+            throw new NotImplementedException();
+        }
+
+        public int CompareTo(Beverage other)
+        {
+            throw new NotImplementedException();
+        }
+
+        public override string GetDescription()
         {
             throw new NotImplementedException();
         }

@@ -2,8 +2,13 @@
 
 namespace Project_partB.Classes
 {
-    public class CoffeeKiosk
+    public class CoffeeKiosk : BaseClass
     {
+        public override string Identifier
+        {
+            get => KioskId.ToString();
+            set => KioskId = int.Parse(value);
+        }
         public int KioskId
         {
             get { throw new System.NotImplementedException(); }
@@ -23,6 +28,10 @@ namespace Project_partB.Classes
         }
 
         public void ProcessOrder(Order order)
+        {
+            throw new NotImplementedException();
+        }
+        public override string GetDescription()
         {
             throw new NotImplementedException();
         }

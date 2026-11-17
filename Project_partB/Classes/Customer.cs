@@ -1,7 +1,12 @@
 ﻿    namespace Project_partB.Classes
 {
-    public class Customer
+    public class Customer : BaseClass
     {
+        public override string Identifier
+        {
+            get => CustomerId;
+            set => CustomerId = value;
+        }
         public string CustomerId
         {
             get { throw new System.NotImplementedException(); }
@@ -23,6 +28,10 @@
             throw new NotImplementedException();
         }
         public void SpendBonuses(decimal amount)
+        {
+            throw new NotImplementedException();
+        }
+        public override string GetDescription()
         {
             throw new NotImplementedException();
         }
