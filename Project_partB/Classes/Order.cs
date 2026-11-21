@@ -1,12 +1,48 @@
 ﻿using System.Collections.Generic;
 using Project_partB.Enums;
+using Project_partB.Interfaces;
 
 namespace Project_partB.Classes
 {
-    public class Order : BaseClass
+    public class Order : BaseClass, IPaymentProcessor, IComparable<Order>
     {
+        private string lastTransactionId;
+        private decimal lastPaidAmount;
         private string orderId;
         private decimal totalPrice;
+
+        public bool ProcessPayment(PaymentType paymentType, decimal amount)
+        {
+            if (Items.Count == 0 || TotalPrice <= 0m)
+                throw new InvalidOperationException("Cannot pay order with no items.");
+            if (Status != OrderStatus.Waiting)
+                throw new InvalidOperationException("Order is not waiting for payment.");
+            if (amount < TotalPrice)
+                throw new ArgumentOutOfRangeException(nameof(amount), "Payment amount is less than order total price.");
+            lastPaidAmount = TotalPrice;
+            lastTransactionId = $"TRS-{OrderId}-{DateTime.UtcNow.Ticks}";
+            Status = OrderStatus.Paid;
+
+            return true;
+        }
+
+        public void Refund(string transactionId)
+        {
+            if (string.IsNullOrEmpty(transactionId))
+                throw new InvalidCastException("Transaction ID cannot be null or empty.");
+            if (lastTransactionId == null || lastTransactionId != transactionId)
+                throw new InvalidCastException("Transaction ID does not match a paid transaction for this order.\"");
+
+            lastTransactionId = null;
+            lastPaidAmount = 0m;
+            Status = OrderStatus.Canceled;
+        }
+
+        public int CompareTo(Order other)
+        {
+            if (other == null) return 1;
+            return TotalPrice.CompareTo(other.TotalPrice);
+        }
 
         public override string Identifier
         {
