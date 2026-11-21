@@ -3,33 +3,66 @@ using Project_partB.Enums;
 
 namespace Project_partB.Classes
 {
-    public class Order
+    public class Order : BaseClass
     {
+        private string orderId;
+        private decimal totalPrice;
+
+        public override string Identifier
+        {
+            get => OrderId;
+            set => OrderId = value;
+        }
         public string OrderId
         {
-            get { throw new System.NotImplementedException(); }
-            set { throw new System.NotImplementedException(); }
+            get => orderId;
+            set 
+            {
+                if (string.IsNullOrEmpty(value) || value.Trim().Length < 3 || value.Contains(" "))
+                    throw new ArgumentException("Invalid order ID. It cannot be null, empty, or contain spaces.");
+                orderId = value;
+            }
         }
+
         public List<Beverage> Items { get; set; } = new List<Beverage>();
         public decimal TotalPrice
         {
-            get { throw new System.NotImplementedException(); }
-            set { throw new System.NotImplementedException(); }
+            get => totalPrice;
+            set
+            {
+                if (value <= 0m)
+                    throw new ArgumentException("Total price must be a positive value.");
+                totalPrice = value;
+            }
         }
-        public OrderStatus Status
-        {
-            get { throw new System.NotImplementedException(); }
-            set { throw new System.NotImplementedException(); }
-        }
+        public OrderStatus Status { get; set; } = OrderStatus.Waiting;
+      
 
         public void AddItem(Beverage beverage)
         {
-            throw new NotImplementedException();
+            if (beverage == null) 
+                throw new ArgumentNullException(nameof(beverage), "Beverage cannot be null.");
+            if(string.IsNullOrEmpty(beverage.Name))
+                throw new ArgumentException("Beverage name cannot be null or empty.");
+            if(beverage.Price <= 0m)
+                throw new ArgumentException("Beverage price must be a positive value.");
+            if(Status != OrderStatus.Waiting)
+                throw new ArgumentException("Cannot add items to a completed, processed or cancelled order.");
+            Items.Add(beverage);
+            totalPrice += beverage.Price;
         }
 
         public void CompleteOrder()
         {
-            throw new NotImplementedException();
+            if(Items.Count == 0 || totalPrice == 0m)
+                throw new InvalidOperationException("Cannot complete an order with no items or zero total price.");
+            if(Status != OrderStatus.Paid && Status != OrderStatus.Ready)
+                throw new ArgumentException("Cannot complete an order that is not paid or ready.");
+        }
+
+        public override string GetDescription()
+        {
+            return $"OrderId: {OrderId}, TotalPrice: {TotalPrice}, Status: {Status}, ItemsCount: {Items.Count}";
         }
     }
 }
