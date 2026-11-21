@@ -52,7 +52,6 @@ namespace Project_partB.Classes
             {
                 if (string.IsNullOrEmpty(item.Key)||item.Value <= 0)
                     throw new ArgumentException("Recipe contains invalid ingredient or quantity.");
-
             }
         }
         public int GetPreparationTimeSec()
