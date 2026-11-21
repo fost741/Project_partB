@@ -728,7 +728,7 @@ namespace TestProject1
         [TestMethod]
         public void CoffeeNetworkTest_GetTotalRevenue_EmptyNetworkOrNoCompletedOrders()
         {
-            decimal initialRevenue = network.GetTotalRevenue();
+            decimal initialRevenue = network.GetTotalDailyRevenue();
 
             Assert.AreEqual(0m, initialRevenue);
         }
@@ -773,7 +773,7 @@ namespace TestProject1
             network.AddKiosk(kiosk1);
             network.AddKiosk(kiosk2);
 
-            decimal totalRevenue = network.GetTotalRevenue();
+            decimal totalRevenue = network.GetTotalDailyRevenue();
 
             Assert.AreEqual(10.0m, totalRevenue);
         }

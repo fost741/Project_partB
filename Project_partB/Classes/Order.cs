@@ -58,6 +58,7 @@ namespace Project_partB.Classes
                 throw new InvalidOperationException("Cannot complete an order with no items or zero total price.");
             if(Status != OrderStatus.Paid && Status != OrderStatus.Ready)
                 throw new ArgumentException("Cannot complete an order that is not paid or ready.");
+            Status = OrderStatus.Completed;
         }
 
         public override string GetDescription()
