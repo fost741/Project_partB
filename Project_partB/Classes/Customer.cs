@@ -2,10 +2,12 @@
 {
     public class Customer : BaseClass
     {
+        private static int nextCustomer = 1;
         private string id;
         private string fullName;
         private decimal bonuses;
 
+        public Customer() => CustomerId = $"CUST-{nextCustomer++:D3}";
         public override string Identifier
         {
             get => CustomerId;

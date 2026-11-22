@@ -6,10 +6,16 @@ namespace Project_partB.Classes
 {
     public class Order : BaseClass, IPaymentProcessor, IComparable<Order>
     {
+        private static int nextOrder = 1;
         private string lastTransactionId;
         private decimal lastPaidAmount;
         private string orderId;
         private decimal totalPrice;
+
+        public Order()
+        {
+            OrderId = $"ORD-{nextOrder++:D4}";
+        }
 
         public bool ProcessPayment(PaymentType paymentType, decimal amount)
         {
