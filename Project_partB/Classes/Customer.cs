@@ -1,6 +1,6 @@
 ﻿    namespace Project_partB.Classes
 {
-    public class Customer : BaseClass
+    public class Customer 
     {
         private static int nextCustomer = 1;
         private string id;
@@ -8,11 +8,7 @@
         private decimal bonuses;
 
         public Customer() => CustomerId = $"CUST-{nextCustomer++:D3}";
-        public override string Identifier
-        {
-            get => CustomerId;
-            set => CustomerId = value;
-        }
+       
         public string CustomerId
         {
             get => id;
@@ -37,7 +33,7 @@
                         throw new ArgumentException("Invalid full name (must not contain digits or punctuation)");
                     }
                 }
-                fullName = value;
+                fullName = value.Trim();
             }
         }
         public decimal BonusBalance
@@ -46,7 +42,7 @@
             set 
             { 
                 if (value < 0m)
-                    throw new ArgumentException("Invalid bonus balance (must be a non-negative value)");
+                    throw new ArgumentOutOfRangeException(nameof(value), "Invalid bonus balance (must be a non-negative value)");
                 bonuses = value;
             }
         }
@@ -54,16 +50,18 @@
         public void AddBonuses(decimal amount)
         {
             if(amount <= 0m)
-                throw new ArgumentOutOfRangeException("Amount to add must be a positive value.");
+                throw new ArgumentOutOfRangeException(nameof(amount), "Amount to add must be a positive value.");
             bonuses += amount;
         }
         public void SpendBonuses(decimal amount)
         {
-            if(amount<=0m || amount > bonuses)
-                throw new ArgumentOutOfRangeException("Amount to spend must be a positive value and not exceed the bonus balance.");
+            if (amount <= 0m)
+                throw new ArgumentOutOfRangeException(nameof(amount), "Amount to spend must be a positive value.");
+            if (amount > bonuses)
+                throw new InvalidOperationException("Amount to spend must not exceed the bonus balance.");
             bonuses -= amount;
         }
-        public override string GetDescription()
+        public string GetDescription()
         {
             return $"CustomerId: {CustomerId}, FullName: {FullName}, BonusBalance: {BonusBalance}";
         }

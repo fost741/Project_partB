@@ -1,37 +1,31 @@
 ﻿using Project_partB.Enums;
-using System.Threading.Tasks.Sources;
-using System.Linq;
+using Project_partB.Interfaces;
 
 namespace Project_partB.Classes
 {
-    public class CoffeeKiosk : BaseClass
+    public class CoffeeKiosk 
     {
         private int kioskId;
-        private string adress;
+        private string address;
 
-        public override string Identifier
-        {
-            get => KioskId.ToString();
-            set => KioskId = int.Parse(value);
-        }
         public int KioskId
         {
             get => kioskId;
             set
             {
                 if (value <= 0)
-                    throw new ArgumentException("Invalid kiosk ID. It must be a positive integer.");
+                    throw new ArgumentOutOfRangeException(nameof(value), "Invalid kiosk ID. It must be a positive integer.");
                 kioskId = value;
             }
         }
         public string Address
         {
-            get => adress;
+            get => address;
             set
             {
-                if (string.IsNullOrEmpty(value) || value.Trim().Length < 5 || !value.Any(char.IsDigit))
-                    throw new ArgumentException("Invalid address. It must be at least 5 characters long.");
-                adress = value;
+                if (string.IsNullOrEmpty(value) || value.Trim().Length < 5 || !value.Any(char.IsDigit) || !value.Any(char.IsLetter))
+                    throw new ArgumentException("Invalid address. It must be at least 5 characters long and contain both letters and a number.");
+                address = value;
             }
         }
         public IngredientStock Stock { get; set; }
@@ -40,12 +34,14 @@ namespace Project_partB.Classes
 
         public void TurnOn()
         {
-            if(Stock == null || Status == KioskStatus.OutOfIngredients)
+            if(Stock == null)
                 throw new InvalidOperationException("Cannot turn on the kiosk without a initialized stock.");
             if(Status == KioskStatus.Manintenance)
                 throw new InvalidOperationException("Cannot turn on the kiosk in maintenance mode.");
             if(Status == KioskStatus.Active)
                 throw new InvalidOperationException("Kiosk is already active.");
+            if (Stock.IngredientsMap.Count == 0 || Stock.IngredientsMap.Values.All(v => v <= 0))
+                throw new InvalidOperationException("Cannot turn on the kiosk: stock is empty. Refill ingredients first.");
             Status = KioskStatus.Active;
         }
 
@@ -54,29 +50,31 @@ namespace Project_partB.Classes
             if (Status != KioskStatus.Active)
                 throw new InvalidOperationException("Cannot process the order while kiosk is not active.");
             if (order == null)
-                throw new InvalidOperationException("Cannot process operation. Order is empty.");
+                throw new ArgumentNullException(nameof(order), "Cannot process operation. Order is empty.");
+            if (Stock == null)
+                throw new InvalidOperationException("Kiosk stock is not initialized.");
             if (order.Items == null || order.Items.Count == 0)
                 throw new InvalidOperationException("Order contains no items.");
-            if (string.IsNullOrEmpty(order.OrderId))
-                throw new ArgumentException("Cannot process order without order ID.");
             if (order.Status != OrderStatus.Paid)
-                throw new ArgumentException("Cannot process order that is not paid.");
+                throw new InvalidOperationException("Cannot process order that is not paid.");
 
-            foreach(var beverage in order.Items)
+            foreach (IRecipePreparable item in order.Items)
+                item.Prepare();
+
+            var total = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var beverage in order.Items)
             {
-                if(beverage.Recipe != null)
-                {
-                    bool success = Stock.CheckAndDeduct(beverage.Recipe);
-                    if (!success)
-                    {
-                        Status = KioskStatus.OutOfIngredients;
-                        throw new ArgumentOutOfRangeException("Not enough ingredients to process the order.");
-                    }
-                }
+                if (beverage.Recipe == null) continue;
+                foreach (var ing in beverage.Recipe)
+                    total[ing.Key] = total.GetValueOrDefault(ing.Key) + ing.Value;
+            }
+            if (total.Count > 0 && !Stock.CheckAndDeduct(total))
+            {
+                Status = KioskStatus.OutOfIngredients;
+                throw new InvalidOperationException("Not enough ingredients to process the order.");
             }
             order.CompleteOrder();
             CompletedOrders.Add(order);
-
         }
         public decimal GetDailyRevenue()
         {
@@ -90,9 +88,9 @@ namespace Project_partB.Classes
             }
             return revenue;
         }
-        public override string GetDescription()
+        public string GetDescription()
         {
-            return $"KioskID: #{KioskId}, Adress: {adress}, Status: {Status}";
+            return $"KioskID: #{KioskId}, Adress: {address}, Status: {Status}";
         }
     }
 }

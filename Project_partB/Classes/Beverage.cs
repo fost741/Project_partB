@@ -2,23 +2,27 @@
 
 namespace Project_partB.Classes
 {
-    public class Beverage : BaseClass, IRecipePreparable, ICloneable, IComparable<Beverage>
+    public abstract class Beverage :  IRecipePreparable, ICloneable, IComparable<Beverage>
     {
         private string name;
         private decimal price;
-        private int volumeMl;
-        public override string Identifier
+        private int volumeMl;        
+        private Dictionary<string, int> recipe;
+
+        protected Beverage(string name, decimal price, int volumeMl)
         {
-            get => Name;
-            set => Name = value;
+            Name = name;
+            Price = price;
+            VolumeMl = volumeMl;
         }
+       
         public string Name
         {
             get => name;
             set 
             { 
-                if(string.IsNullOrEmpty(value) || value.Trim().Length < 3) 
-                    throw new ArgumentOutOfRangeException("Name must be at least 3 characters long."); 
+                if(string.IsNullOrEmpty(value) || value.Trim().Length < 3 || !value.Any(char.IsLetter))
+                    throw new ArgumentException("Name must be at least 3 characters long and contain letters."); 
                 name = value; 
             }
         }
@@ -27,22 +31,43 @@ namespace Project_partB.Classes
             get => price;
             set 
             { 
-                if(value < 0m || value > 200m)
-                    throw new ArgumentOutOfRangeException("Price must be a positive value not exceeding 200."); 
+                if(value <= 0m || value > 200m)
+                    throw new ArgumentOutOfRangeException(nameof(value), "Price must be a positive value not exceeding 200."); 
                 price = value; 
             }
         }
         public int VolumeMl
         {
             get => volumeMl;
-            set 
-            { 
-                if(value!=50 && value!=250 && value!=500)
-                    throw new ArgumentOutOfRangeException("Volume must be 50, 250, or 500 ml."); 
-                volumeMl = value; 
+            set
+            {
+                if (!AllowedVolumes.Contains(value))
+                    throw new ArgumentOutOfRangeException(nameof(value),
+                        $"{GetType().Name} volume must be {string.Join(" or ", AllowedVolumes)} ml.");
+                volumeMl = value;
+                recipe = null; 
             }
         }
-        public Dictionary<string, int> Recipe { get; set; } = new Dictionary<string, int>();
+
+        public Dictionary<string, int> Recipe => recipe ??= BuildRecipe();
+
+        public abstract string Category { get; }
+        protected abstract int[] AllowedVolumes { get; }
+        protected abstract int BasePreparationTimeSec { get; }
+        protected abstract string BaseIngredient { get; } 
+        protected abstract int BaseIngredientAmount { get; }
+        protected abstract int WaterMl { get; }
+        protected abstract int MilkMl { get; }
+
+        private Dictionary<string, int> BuildRecipe()
+        {
+            var n = new Dictionary<string, int> { { BaseIngredient, BaseIngredientAmount * Portion} };
+            if (WaterMl > 0) n["Water"] = WaterMl * Portion;
+            if (MilkMl > 0) n["Milk"] = MilkMl * Portion;
+            return n;
+        }
+
+        private int Portion => VolumeMl / AllowedVolumes[0];
 
         public void Prepare()
         {
@@ -50,30 +75,17 @@ namespace Project_partB.Classes
                 throw new InvalidOperationException("Recipe is not defined.");
             foreach (var item in Recipe)
             {
-                if (string.IsNullOrEmpty(item.Key)||item.Value <= 0)
+                if (string.IsNullOrWhiteSpace(item.Key)||item.Value <= 0)
                     throw new ArgumentException("Recipe contains invalid ingredient or quantity.");
             }
         }
-        public int GetPreparationTimeSec()
-        {
-           if(Recipe == null || Recipe.Count == 0)
-                throw new InvalidOperationException("Recipe is not defined.");
-            int totalTime = 10;
-            foreach (var item in Recipe)
-            {
-                totalTime += item.Value * 2;
-            }
-            return totalTime;
-        }
+        public virtual int GetPreparationTimeSec() => BasePreparationTimeSec + VolumeMl / 50 * 2;
+
         public object Clone()
         {
-            return new Beverage
-            {
-                Name = this.Name,
-                Price = this.Price,
-                VolumeMl = this.VolumeMl,
-                Recipe = new Dictionary<string, int>(this.Recipe)
-            };
+                var copy = (Beverage)MemberwiseClone();
+                copy.recipe = null;
+                return copy;
         }
 
         public int CompareTo(Beverage other)
@@ -82,9 +94,10 @@ namespace Project_partB.Classes
             return this.Price.CompareTo(other.Price);
         }
 
-        public override string GetDescription()
+        public virtual string GetDescription()
         {
-            return $"Beverage: {Name}, Price: {Price:C}, Volume: {VolumeMl}ml, Preparation Time: {GetPreparationTimeSec()} sec";
+            return $"[{Category}] {GetType().Name}: {Name}, Price: {Price:C}, Volume: {VolumeMl}ml, " +
+                   $"Preparation Time: {GetPreparationTimeSec()} sec";
         }
     }
 }

@@ -4,13 +4,17 @@ using Project_partB.Interfaces;
 
 namespace Project_partB.Classes
 {
-    public class Order : BaseClass, IPaymentProcessor, IComparable<Order>
+    public class Order : IPaymentProcessor, IComparable<Order>
     {
         private static int nextOrder = 1;
         private string lastTransactionId;
         private decimal lastPaidAmount;
         private string orderId;
         private decimal totalPrice;
+
+        public string LastTransactionId => lastTransactionId;
+        public decimal PaidAmount => lastPaidAmount;
+
 
         public Order()
         {
@@ -35,9 +39,11 @@ namespace Project_partB.Classes
         public void Refund(string transactionId)
         {
             if (string.IsNullOrEmpty(transactionId))
-                throw new InvalidCastException("Transaction ID cannot be null or empty.");
+                throw new ArgumentException("Transaction ID cannot be null or empty.");
+            if (Status != OrderStatus.Paid)
+                throw new InvalidOperationException("Only a paid order can be refunded.");
             if (lastTransactionId == null || lastTransactionId != transactionId)
-                throw new InvalidCastException("Transaction ID does not match a paid transaction for this order.\"");
+                throw new ArgumentException("Transaction ID does not match a paid transaction for this order.\"");
 
             lastTransactionId = null;
             lastPaidAmount = 0m;
@@ -50,11 +56,6 @@ namespace Project_partB.Classes
             return TotalPrice.CompareTo(other.TotalPrice);
         }
 
-        public override string Identifier
-        {
-            get => OrderId;
-            set => OrderId = value;
-        }
         public string OrderId
         {
             get => orderId;
@@ -72,8 +73,8 @@ namespace Project_partB.Classes
             get => totalPrice;
             set
             {
-                if (value <= 0m)
-                    throw new ArgumentException("Total price must be a positive value.");
+                if (value < 0m)
+                    throw new ArgumentOutOfRangeException(nameof(value), "Total price must be a positive value.");
                 totalPrice = value;
             }
         }
@@ -87,9 +88,8 @@ namespace Project_partB.Classes
             if(string.IsNullOrEmpty(beverage.Name))
                 throw new ArgumentException("Beverage name cannot be null or empty.");
             if(beverage.Price <= 0m)
-                throw new ArgumentException("Beverage price must be a positive value.");
-            if(Status != OrderStatus.Waiting)
-                throw new ArgumentException("Cannot add items to a completed, processed or cancelled order.");
+                throw new InvalidOperationException("Beverage price must be a positive value.");
+            
             Items.Add(beverage);
             totalPrice += beverage.Price;
         }
@@ -99,11 +99,11 @@ namespace Project_partB.Classes
             if(Items.Count == 0 || totalPrice == 0m)
                 throw new InvalidOperationException("Cannot complete an order with no items or zero total price.");
             if(Status != OrderStatus.Paid && Status != OrderStatus.Ready)
-                throw new ArgumentException("Cannot complete an order that is not paid or ready.");
+                throw new InvalidOperationException("Cannot complete an order that is not paid or ready.");
             Status = OrderStatus.Completed;
         }
 
-        public override string GetDescription()
+        public string GetDescription()
         {
             return $"OrderId: {OrderId}, TotalPrice: {TotalPrice}, Status: {Status}, ItemsCount: {Items.Count}";
         }

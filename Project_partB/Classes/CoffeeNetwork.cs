@@ -23,10 +23,9 @@ namespace Project_partB.Classes
         {
             if (kiosk == null)
                 throw new ArgumentNullException(nameof(kiosk));
-            if (kiosk.KioskId <= 0)
-                throw new ArgumentException("Cannot add kiosk without ID.");
-            if (string.IsNullOrEmpty(kiosk.Address))
-                throw new ArgumentException("Cannot add kiosk without adress.");
+            if (kiosk.KioskId <= 0 || string.IsNullOrEmpty(kiosk.Address))
+                throw new InvalidOperationException("Cannot add uninitialized kiosk without ID or address.");
+
             foreach (var k in Kiosks)
             {
                 if (k.KioskId == kiosk.KioskId)
